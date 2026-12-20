@@ -810,8 +810,39 @@ main {
     font-size: 0.8rem;
 }
 
-.profile-content {
-    min-width: 0;
+.profile-games-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 180px));
+    gap: 14px;
+}
+
+.profile-games-grid .game-card {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+}
+
+.profile-games-grid .game-thumbnail-container {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1 / 1;
+}
+
+.profile-games-grid .game-thumbnail {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.profile-games-grid .game-card-content {
+    padding: 10px;
+}
+
+.profile-games-grid .game-card h3 {
+    font-size: 1rem;
+}
+
+.profile-games-grid .game-card p {
+    font-size: 0.75rem;
 }
 
 .profile-section {
