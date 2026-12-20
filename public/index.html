@@ -845,6 +845,18 @@ main {
     text-align: center;
 }
 
+.recently-played-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+@media (max-width: 650px) {
+    .recently-played-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 
 /* ============================================================
    ACHIEVEMENTS
@@ -1845,9 +1857,10 @@ footer p {
                         Recently Played
                     </h2>
 
-                    <div class="profile-empty">
-                        No recently played games yet.
-                    </div>
+                    <div
+                        id="recently-played-list"
+                        class="recently-played-grid"
+                    ></div>
 
                 </div>
 
@@ -2729,6 +2742,7 @@ function updateProfilePage() {
 
     loadProfileAvatar();
     loadHeaderAvatar();
+    renderRecentlyPlayed();
 
 }
 
@@ -3453,6 +3467,195 @@ function getThumbnailURL(game) {
 
 
 /* ============================================================
+   RECENTLY PLAYED
+   ============================================================ */
+
+const RECENTLY_PLAYED_LIMIT = 6;
+
+function getRecentlyPlayedStorageKey() {
+
+    if (!currentUser || !currentUser.id) {
+        return null;
+    }
+
+    return "gameswaphq_recently_played_" + currentUser.id;
+
+}
+
+
+function getRecentlyPlayedIDs() {
+
+    const storageKey =
+        getRecentlyPlayedStorageKey();
+
+    if (!storageKey) {
+        return [];
+    }
+
+    try {
+
+        const saved =
+            JSON.parse(
+                localStorage.getItem(storageKey) || "[]"
+            );
+
+        if (!Array.isArray(saved)) {
+            return [];
+        }
+
+        return saved
+            .filter(id => typeof id === "string")
+            .filter((id, index, list) => list.indexOf(id) === index)
+            .filter(id => games.some(game => game.id === id))
+            .slice(0, RECENTLY_PLAYED_LIMIT);
+
+    }
+
+    catch (error) {
+
+        console.warn(
+            "Could not load recently played games:",
+            error
+        );
+
+        return [];
+
+    }
+
+}
+
+
+function recordRecentlyPlayed(game) {
+
+    if (!game) {
+        return;
+    }
+
+    const storageKey =
+        getRecentlyPlayedStorageKey();
+
+    // Recently Played is saved separately for each signed-in account.
+    if (!storageKey) {
+        return;
+    }
+
+    const recentIDs =
+        getRecentlyPlayedIDs().filter(id => id !== game.id);
+
+    recentIDs.unshift(game.id);
+
+    try {
+
+        localStorage.setItem(
+            storageKey,
+            JSON.stringify(
+                recentIDs.slice(0, RECENTLY_PLAYED_LIMIT)
+            )
+        );
+
+    }
+
+    catch (error) {
+
+        console.warn(
+            "Could not save recently played games:",
+            error
+        );
+
+    }
+
+    renderRecentlyPlayed();
+
+}
+
+
+function renderRecentlyPlayed() {
+
+    const list =
+        get("recently-played-list");
+
+    if (!list) {
+        return;
+    }
+
+    list.innerHTML = "";
+
+    const recentGames =
+        getRecentlyPlayedIDs()
+            .map(id => games.find(game => game.id === id))
+            .filter(Boolean);
+
+    if (recentGames.length === 0) {
+
+        const empty =
+            document.createElement("div");
+
+        empty.className = "profile-empty";
+        empty.textContent = "No recently played games yet.";
+
+        list.appendChild(empty);
+
+        return;
+
+    }
+
+    recentGames.forEach(game => {
+
+        const card =
+            document.createElement("div");
+
+        card.className = "game-card";
+
+        card.addEventListener(
+            "click",
+            () => openGame(game.id)
+        );
+
+        const thumbnailContainer =
+            document.createElement("div");
+
+        thumbnailContainer.className =
+            "game-thumbnail-container";
+
+        const thumbnail =
+            document.createElement("img");
+
+        thumbnail.className = "game-thumbnail";
+        thumbnail.src = getThumbnailURL(game);
+        thumbnail.alt = game.name + " thumbnail";
+        thumbnail.loading = "lazy";
+
+        const overlay =
+            document.createElement("div");
+
+        overlay.className = "game-thumbnail-overlay";
+
+        const content =
+            document.createElement("div");
+
+        content.className = "game-card-content";
+
+        const title =
+            document.createElement("h3");
+
+        title.textContent = game.name;
+
+        const creator =
+            document.createElement("p");
+
+        creator.textContent = "by " + game.creator;
+
+        content.append(title, creator);
+        thumbnailContainer.append(thumbnail, overlay, content);
+        card.appendChild(thumbnailContainer);
+        list.appendChild(card);
+
+    });
+
+}
+
+
+/* ============================================================
    GAME CARDS
    ============================================================ */
 
@@ -4155,6 +4358,8 @@ function playGame() {
     frame.src =
         "/game/" +
         encodeURIComponent(gamePath);
+
+    recordRecentlyPlayed(currentGame);
 
     frame.title =
         currentGame.name;
