@@ -847,13 +847,57 @@ main {
 
 .recently-played-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 180px));
+    gap: 12px;
+}
+
+/* More than two recent games become a horizontal, swipeable slider. */
+.recently-played-grid.is-slider {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 12px;
+    padding: 2px 2px 12px;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: #6fcf68 #222;
+}
+
+.recently-played-grid.is-slider .game-card {
+    flex: 0 0 calc((100% - 12px) / 2);
+    max-width: 180px;
+    min-width: 140px;
+    aspect-ratio: 1 / 1;
+    scroll-snap-align: start;
+}
+
+.recently-played-grid.is-slider .game-thumbnail-container,
+.recently-played-grid:not(.is-slider) .game-card {
+    aspect-ratio: 1 / 1;
+}
+
+.recently-played-grid.is-slider .game-thumbnail-container {
+    height: 100%;
+}
+
+.recently-played-grid .game-card-content {
+    padding: 10px;
+}
+
+.recently-played-grid .game-card h3 {
+    font-size: 1rem;
+}
+
+.recently-played-grid .game-card p {
+    font-size: 0.75rem;
 }
 
 @media (max-width: 650px) {
     .recently-played-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
@@ -3584,6 +3628,8 @@ function renderRecentlyPlayed() {
         getRecentlyPlayedIDs()
             .map(id => games.find(game => game.id === id))
             .filter(Boolean);
+
+    list.classList.toggle("is-slider", recentGames.length > 2);
 
     if (recentGames.length === 0) {
 
