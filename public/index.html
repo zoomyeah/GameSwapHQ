@@ -814,6 +814,41 @@ main {
     min-width: 0;
 }
 
+.profile-games-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 180px));
+    gap: 12px;
+}
+
+.profile-games-grid .game-card {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+}
+
+.profile-games-grid .game-thumbnail-container {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1 / 1;
+}
+
+.profile-games-grid .game-thumbnail {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.profile-games-grid .game-card-content {
+    padding: 10px;
+}
+
+.profile-games-grid .game-card h3 {
+    font-size: 1rem;
+}
+
+.profile-games-grid .game-card p {
+    font-size: 0.75rem;
+}
+
 .profile-section {
     background: #1e1e1e;
 
@@ -1901,9 +1936,10 @@ footer p {
                         Games
                     </h2>
 
-                    <div class="profile-empty">
-                        No games yet.
-                    </div>
+                    <div
+                        id="profile-games-list"
+                        class="profile-games-grid"
+                    ></div>
 
                 </div>
 
@@ -2773,6 +2809,7 @@ function updateProfilePage() {
 
     loadProfileAvatar();
     loadHeaderAvatar();
+    renderProfileGames();
     renderRecentlyPlayed();
 
 }
@@ -3596,6 +3633,78 @@ function recordRecentlyPlayed(game) {
     }
 
     renderRecentlyPlayed();
+
+}
+
+
+function renderProfileGames() {
+
+    const list = get("profile-games-list");
+
+    if (!list) {
+        return;
+    }
+
+    list.innerHTML = "";
+
+    if (!currentUser || !currentUser.username) {
+        return;
+    }
+
+    const username = currentUser.username.trim().toLowerCase();
+
+    const createdGames = games
+        .filter(game =>
+            typeof game.creator === "string" &&
+            game.creator.trim().toLowerCase() === username
+        )
+        .sort((a, b) => {
+            const dateA = new Date(a.date).getTime() || 0;
+            const dateB = new Date(b.date).getTime() || 0;
+            return dateB - dateA;
+        });
+
+    if (createdGames.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "profile-empty";
+        empty.textContent = "No games yet.";
+        list.appendChild(empty);
+        return;
+    }
+
+    createdGames.forEach(game => {
+
+        const card = document.createElement("div");
+        card.className = "game-card";
+        card.addEventListener("click", () => openGame(game.id));
+
+        const thumbnailContainer = document.createElement("div");
+        thumbnailContainer.className = "game-thumbnail-container";
+
+        const thumbnail = document.createElement("img");
+        thumbnail.className = "game-thumbnail";
+        thumbnail.src = getThumbnailURL(game);
+        thumbnail.alt = game.name + " thumbnail";
+        thumbnail.loading = "lazy";
+
+        const overlay = document.createElement("div");
+        overlay.className = "game-thumbnail-overlay";
+
+        const content = document.createElement("div");
+        content.className = "game-card-content";
+
+        const title = document.createElement("h3");
+        title.textContent = game.name;
+
+        const creator = document.createElement("p");
+        creator.textContent = "by " + game.creator;
+
+        content.append(title, creator);
+        thumbnailContainer.append(thumbnail, overlay, content);
+        card.appendChild(thumbnailContainer);
+        list.appendChild(card);
+
+    });
 
 }
 
